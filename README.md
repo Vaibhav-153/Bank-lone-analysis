@@ -1,6 +1,6 @@
 # Bank Loan Analysis
 
-## Project Title
+## Bank Loan Risk & Behavioral Analysis System
 Bank Loan Analysis is an end-to-end Python analytics project that transforms raw lending data into cleaned datasets, management-ready summaries, and decision-support visualizations.
 
 ## Problem Statement

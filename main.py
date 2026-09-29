@@ -1,7 +1,7 @@
 """Run the full bank loan analysis pipeline."""
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import pandas as pd
 
@@ -27,12 +27,7 @@ from src.data_loader import load_data
 from src.preprocessing import clean_data
 from src.visualization import plot_bar, plot_pie
 
-
 CLEANED_DATA_FILE = PROCESSED_DATA_DIR / "cleaned_bank_loan_data.csv"
-LEGACY_OUTPUTS = [
-    CHARTS_DIR / "total_loan_by_state.png",
-    REPORTS_DIR / "total_loan_by_state.csv",
-]
 AnalysisFunction = Callable[[pd.DataFrame], pd.DataFrame]
 
 ANALYSIS_FUNCTIONS: dict[tuple[str, str], AnalysisFunction] = {
@@ -53,7 +48,7 @@ ANALYSIS_FUNCTIONS: dict[tuple[str, str], AnalysisFunction] = {
     ("loan_status", "count"): loan_status_distribution,
 }
 
-charts_config = [
+CHARTS_CONFIG = [
     {
         "key": "monthly_funded_amount",
         "column": "month",
@@ -229,13 +224,6 @@ def ensure_output_directories() -> None:
     CHARTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def cleanup_legacy_outputs() -> None:
-    """Remove outdated duplicate outputs from earlier pipeline versions."""
-    for path in LEGACY_OUTPUTS:
-        if path.exists():
-            path.unlink()
-
-
 def save_dataframe(df: pd.DataFrame, path: Path) -> None:
     """Save a DataFrame to a CSV file."""
     df.to_csv(path, index=False)
@@ -253,7 +241,7 @@ def build_analysis_outputs(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Run configured analyses once and return the outputs keyed by chart name."""
     outputs: dict[str, pd.DataFrame] = {}
 
-    for config in charts_config:
+    for config in CHARTS_CONFIG:
         analysis_function = get_analysis_function(config)
         outputs[config["key"]] = analysis_function(df)
 
@@ -262,13 +250,13 @@ def build_analysis_outputs(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
 def save_reports(outputs: dict[str, pd.DataFrame]) -> None:
     """Save all processed analysis outputs to CSV files using the shared config."""
-    for config in charts_config:
+    for config in CHARTS_CONFIG:
         save_dataframe(outputs[config["key"]], REPORTS_DIR / config["report_filename"])
 
 
 def generate_charts(outputs: dict[str, pd.DataFrame]) -> None:
     """Generate every configured chart exactly once."""
-    for config in charts_config:
+    for config in CHARTS_CONFIG:
         save_path = CHARTS_DIR / config["chart_filename"]
         data = outputs[config["key"]]
 
@@ -283,8 +271,6 @@ def generate_charts(outputs: dict[str, pd.DataFrame]) -> None:
 def main() -> None:
     """Execute the full data pipeline from load to visualization."""
     ensure_output_directories()
-    cleanup_legacy_outputs()
-
     raw_df = load_data(RAW_LOAN_DATA_FILE)
     cleaned_df = clean_data(raw_df)
     save_dataframe(cleaned_df, CLEANED_DATA_FILE)
